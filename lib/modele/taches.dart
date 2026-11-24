@@ -173,11 +173,9 @@ bool estEnRetard(Tache tache, {required DateTime aujourdhui}) {
   return switch (tache.echeance) {
     SansEcheance() => false,
     EcheanceHebdomadaire() => false,
-    EcheanceDate(:final date) => DateTime(
-      date.year,
-      date.month,
-      date.day,
-    ).isBefore(DateTime(aujourdhui.year, aujourdhui.month, aujourdhui.day)),
+    EcheanceDate(:final date) => date.isBefore(
+      DateTime(aujourdhui.year, aujourdhui.month, aujourdhui.day),
+    ),
   };
 }
 
