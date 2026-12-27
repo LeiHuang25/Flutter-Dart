@@ -1,8 +1,7 @@
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
 
-import '../donnees/exemples.dart';
+import '../donnees/service_taches.dart';
+import '../donnees/erreurs_taches.dart';
 import '../modele/taches.dart';
 import '../modele/tri_taches.dart';
 import '../widgets/tuile_tache.dart';
@@ -12,14 +11,19 @@ import 'formulaire_tache.dart';
 enum FiltreTaches { toutes, aFaire, faites }
 
 class ListeTaches extends StatefulWidget {
-  const ListeTaches({super.key});
+  const ListeTaches({super.key, required this.service});
+
+  final ServiceTaches service;
 
   @override
   State<ListeTaches> createState() => _ListeTachesState();
 }
 
 class _ListeTachesState extends State<ListeTaches> {
-  late final List<Tache> _taches;
+  List<Tache> _taches = [];
+  bool _chargement = true;
+  String? _erreur;
+
   int _prochainNumero = 1;
   FiltreTaches _filtre = FiltreTaches.toutes;
   TriTaches _tri = TriTaches.titre;
@@ -28,13 +32,28 @@ class _ListeTachesState extends State<ListeTaches> {
   @override
   void initState() {
     super.initState();
+    _chargerTaches();
+  }
 
-    final documents = jsonDecode(tachesExempleJson) as List<dynamic>;
+  Future<void> _chargerTaches() async {
+    try {
+      final taches = await widget.service.lireTaches();
 
-    _taches = [
-      for (final document in documents)
-        tacheDepuisJson(Map<String, Object?>.from(document as Map)),
-    ];
+      if (!mounted) return;
+
+      setState(() {
+        _taches = taches;
+        _chargement = false;
+        _erreur = null;
+      });
+    } on ErreurTaches catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _chargement = false;
+        _erreur = messagePour(e);
+      });
+    }
   }
 
   Future<void> _ajouterTache() async {
@@ -123,6 +142,20 @@ class _ListeTachesState extends State<ListeTaches> {
 
   @override
   Widget build(BuildContext context) {
+    if (_chargement) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Mes taches')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_erreur != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Mes taches')),
+        body: Center(child: Text(_erreur!)),
+      );
+    }
+
     final statistiques = bilan(_taches);
     final restantes = statistiques.total - statistiques.faites;
     final filtrees = _taches.where((tache) {

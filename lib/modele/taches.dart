@@ -215,3 +215,31 @@ List<Tache> aFaire(
 
   return resultat;
 }
+
+Map<String, Object?> tacheVersJson(Tache tache) {
+  final priorite = switch (tache.priorite) {
+    Priorite.basse => 'low',
+    Priorite.normale => 'normal',
+    Priorite.haute => 'high',
+  };
+
+  final String? due = switch (tache.echeance) {
+    SansEcheance() => null,
+    EcheanceDate(:final date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+          '${date.month.toString().padLeft(2, '0')}-'
+          '${date.day.toString().padLeft(2, '0')}',
+    EcheanceHebdomadaire() => throw ArgumentError(
+      'Le service ne prend pas en charge les échéances hebdomadaires',
+    ),
+  };
+
+  return {
+    'id': tache.id,
+    'title': tache.titre,
+    'priority': priorite,
+    'done': tache.faite,
+    'due': ?due,
+    'note': ?tache.note,
+  };
+}

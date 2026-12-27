@@ -3,9 +3,34 @@ import 'package:mes_taches/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mes_taches/widgets/tuile_tache.dart';
 
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'package:mes_taches/donnees/exemples.dart';
+import 'package:mes_taches/donnees/service_taches.dart';
+
+MesTachesApp applicationTest() {
+  final client = MockClient((requete) async {
+    return http.Response.bytes(
+      utf8.encode(tachesExempleJson),
+      200,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+  });
+
+  addTearDown(client.close);
+
+  return MesTachesApp(
+    service: ServiceTaches(client, Uri.parse('http://localhost:8080/')),
+  );
+}
+
 void main() {
   testWidgets("l'application démarre et affiche son titre", (tester) async {
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     expect(find.text('Mes tâches'), findsOneWidget);
   });
@@ -13,7 +38,8 @@ void main() {
   testWidgets('cocher puis décocher une tâche met à jour le compteur', (
     tester,
   ) async {
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     expect(find.text('5 à faire'), findsOneWidget);
 
@@ -38,7 +64,8 @@ void main() {
   testWidgets('les filtres changent la liste sans changer le compteur global', (
     tester,
   ) async {
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     expect(find.byType(Checkbox), findsNWidgets(6));
     expect(find.text('5 à faire'), findsOneWidget);
@@ -69,7 +96,8 @@ void main() {
   testWidgets('ouvre le détail puis revient sans modifier la tâche', (
     tester,
   ) async {
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Relire le CM 01'));
     await tester.pumpAndSettle();
@@ -95,7 +123,8 @@ void main() {
   testWidgets(
     'agir depuis le détail met à jour la bonne tâche sous un filtre',
     (tester) async {
-      await tester.pumpWidget(const MesTachesApp());
+      await tester.pumpWidget(applicationTest());
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('À faire'));
       await tester.pumpAndSettle();
@@ -149,7 +178,8 @@ void main() {
   testWidgets('crée une tâche et la rend visible dans la liste', (
     tester,
   ) async {
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Ajouter'));
     await tester.pumpAndSettle();
@@ -195,7 +225,8 @@ void main() {
   testWidgets('un titre vide ou composé d’espaces garde le formulaire ouvert', (
     tester,
   ) async {
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Ajouter'));
     await tester.pumpAndSettle();
@@ -222,7 +253,8 @@ void main() {
   testWidgets(
     'refuse les champs trop longs puis accepte les limites de 60 et 200',
     (tester) async {
-      await tester.pumpWidget(const MesTachesApp());
+      await tester.pumpWidget(applicationTest());
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Ajouter'));
       await tester.pumpAndSettle();
@@ -267,7 +299,8 @@ void main() {
   testWidgets('crée une tâche avec une échéance choisie dans le calendrier', (
     tester,
   ) async {
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Ajouter'));
     await tester.pumpAndSettle();
@@ -332,7 +365,8 @@ void main() {
   testWidgets('G1 modifier conserve l’identité et l’état de la tâche', (
     tester,
   ) async {
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     // t1 est déjà faite et de priorité haute.
     await tester.tap(find.text('Installer Flutter'));
@@ -380,7 +414,8 @@ void main() {
   testWidgets('G2 supprimer sous un filtre cible la bonne tâche', (
     tester,
   ) async {
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('À faire'));
     await tester.pumpAndSettle();
@@ -413,7 +448,8 @@ void main() {
   testWidgets('G3 trie par priorité et affiche les groupes d’échéance', (
     tester,
   ) async {
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Trier'));
     await tester.pumpAndSettle();
@@ -462,7 +498,8 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     expect(find.text('Sélectionnez une tâche'), findsOneWidget);
 
@@ -503,7 +540,8 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    await tester.pumpWidget(const MesTachesApp());
+    await tester.pumpWidget(applicationTest());
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Relire le CM 01'));
     await tester.pumpAndSettle();
