@@ -1,0 +1,115 @@
+import 'package:flutter/foundation.dart';
+
+import '../donnees/depot_taches.dart';
+import '../donnees/erreurs_taches.dart';
+import '../modele/taches.dart';
+import 'etat_taches.dart';
+
+class TachesViewModel extends ChangeNotifier {
+  TachesViewModel(this._depot);
+
+  final DepotTaches _depot;
+
+  EtatTaches _etat = const Chargement();
+
+  bool _dispose = false;
+  bool _enCours = false;
+
+  int _prochainNumero = 1;
+
+  EtatTaches get etat => _etat;
+
+  List<Tache> get taches => switch (_etat) {
+    Donnees(:final taches) => taches,
+    _ => const [],
+  };
+
+  Future<void> charger() async {
+    if (_enCours || _dispose) return;
+
+    _enCours = true;
+    _etat = const Chargement();
+    notifyListeners();
+
+    try {
+      final resultat = await _depot.lireTaches();
+
+      if (_dispose) return;
+
+      _etat = resultat.isEmpty ? const Vide() : Donnees(resultat);
+    } on ErreurTaches catch (e) {
+      if (_dispose) return;
+
+      _etat = Echec(messagePour(e));
+    } finally {
+      _enCours = false;
+    }
+
+    notifyListeners();
+  }
+
+  void _mettreAJour(List<Tache> nouvelles) {
+    _etat = nouvelles.isEmpty ? const Vide() : Donnees(nouvelles);
+
+    notifyListeners();
+  }
+
+  // Opérations locales temporaires jusqu'à la partie C.
+
+  String prochainIdLocal() {
+    return 'ajout-${_prochainNumero++}';
+  }
+
+  void ajouterLocalement(Tache tache) {
+    _mettreAJour([...taches, tache]);
+  }
+
+  void remplacerLocalement(Tache tache) {
+    final nouvelles = [...taches];
+
+    final index = nouvelles.indexWhere((element) => element.id == tache.id);
+
+    if (index == -1) return;
+
+    nouvelles[index] = tache;
+    _mettreAJour(nouvelles);
+  }
+
+  void basculerLocalement(Tache tache) {
+    final actuelle = tacheParId(tache.id);
+
+    if (actuelle == null) return;
+
+    remplacerLocalement(actuelle.copyWith(faite: !actuelle.faite));
+  }
+
+  void supprimerLocalement(String id) {
+    _mettreAJour([
+      for (final tache in taches)
+        if (tache.id != id) tache,
+    ]);
+  }
+
+  void restaurerLocalement(Tache tache, int index) {
+    final nouvelles = [...taches];
+
+    final position = index > nouvelles.length ? nouvelles.length : index;
+
+    nouvelles.insert(position, tache);
+    _mettreAJour(nouvelles);
+  }
+
+  Tache? tacheParId(String id) {
+    return taches.where((tache) => tache.id == id).firstOrNull;
+  }
+
+  int get nombreAFaire {
+    return taches.where((tache) => !tache.faite).length;
+  }
+
+  @override
+  void dispose() {
+    _dispose = true;
+    super.dispose();
+  }
+}

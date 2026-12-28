@@ -3,10 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import '../modele/taches.dart';
 import 'formulaire_tache.dart';
 
-class DetailTache extends StatelessWidget {
-  const DetailTache({super.key, required this.tache, required this.aujourdhui});
+import 'package:provider/provider.dart';
 
-  final Tache tache;
+import '../viewmodels/taches_view_model.dart';
+
+class DetailTache extends StatelessWidget {
+  const DetailTache({
+    super.key,
+    required this.tacheId,
+    required this.aujourdhui,
+  });
+
+  final String tacheId;
   final DateTime aujourdhui;
 
   @override
@@ -14,10 +22,10 @@ class DetailTache extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Détail de la tâche')),
       body: ContenuDetailTache(
-        tache: tache,
+        tacheId: tacheId,
         aujourdhui: aujourdhui,
-        onModifiee: (modifiee) {
-          Navigator.of(context).pop<Tache>(modifiee);
+        onActionTerminee: () {
+          Navigator.of(context).pop();
         },
       ),
     );
@@ -27,16 +35,16 @@ class DetailTache extends StatelessWidget {
 class ContenuDetailTache extends StatelessWidget {
   const ContenuDetailTache({
     super.key,
-    required this.tache,
+    required this.tacheId,
     required this.aujourdhui,
-    required this.onModifiee,
+    this.onActionTerminee,
   });
 
-  final Tache tache;
+  final String tacheId;
   final DateTime aujourdhui;
-  final ValueChanged<Tache> onModifiee;
+  final VoidCallback? onActionTerminee;
 
-  Future<void> _modifier(BuildContext context) async {
+  Future<void> _modifier(BuildContext context, Tache tache) async {
     final modifiee = await Navigator.of(context).push<Tache>(
       MaterialPageRoute<Tache>(
         builder: (_) => FormulaireTache(id: tache.id, initiale: tache),
@@ -45,11 +53,21 @@ class ContenuDetailTache extends StatelessWidget {
 
     if (!context.mounted || modifiee == null) return;
 
-    onModifiee(modifiee);
+    context.read<TachesViewModel>().remplacerLocalement(modifiee);
+
+    onActionTerminee?.call();
   }
 
   @override
   Widget build(BuildContext context) {
+    final tache = context.select<TachesViewModel, Tache?>(
+      (vm) => vm.tacheParId(tacheId),
+    );
+
+    if (tache == null) {
+      return const Center(child: Text('Tache introuvable'));
+    }
+
     final enRetard = estEnRetard(tache, aujourdhui: aujourdhui);
     final couleurs = Theme.of(context).colorScheme;
 
@@ -79,7 +97,8 @@ class ContenuDetailTache extends StatelessWidget {
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: () {
-              onModifiee(tache.copyWith(faite: !tache.faite));
+              context.read<TachesViewModel>().basculerLocalement(tache);
+              onActionTerminee?.call();
             },
             icon: Icon(tache.faite ? Icons.undo : Icons.check),
             label: Text(
@@ -88,7 +107,7 @@ class ContenuDetailTache extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: () => _modifier(context),
+            onPressed: () => _modifier(context, tache),
             icon: const Icon(Icons.edit),
             label: const Text('Modifier'),
           ),

@@ -11,7 +11,10 @@ import 'package:http/testing.dart';
 import 'package:mes_taches/donnees/exemples.dart';
 import 'package:mes_taches/donnees/service_taches.dart';
 
-MesTachesApp applicationTest() {
+import 'package:provider/provider.dart';
+import 'package:mes_taches/donnees/depot_taches.dart';
+
+Widget applicationTest() {
   final client = MockClient((requete) async {
     return http.Response.bytes(
       utf8.encode(tachesExempleJson),
@@ -22,9 +25,11 @@ MesTachesApp applicationTest() {
 
   addTearDown(client.close);
 
-  return MesTachesApp(
-    service: ServiceTaches(client, Uri.parse('http://localhost:8080/')),
+  final depot = DepotTachesDistant(
+    ServiceTaches(client, Uri.parse('http://test.invalid/')),
   );
+
+  return Provider<DepotTaches>.value(value: depot, child: const MesTachesApp());
 }
 
 void main() {

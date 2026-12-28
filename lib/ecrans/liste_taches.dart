@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../donnees/service_taches.dart';
-import '../donnees/erreurs_taches.dart';
+import 'package:provider/provider.dart';
+
+import '../viewmodels/taches_view_model.dart';
+import '../viewmodels/etat_taches.dart';
 import '../modele/taches.dart';
 import '../modele/tri_taches.dart';
 import '../widgets/tuile_tache.dart';
@@ -11,53 +13,19 @@ import 'formulaire_tache.dart';
 enum FiltreTaches { toutes, aFaire, faites }
 
 class ListeTaches extends StatefulWidget {
-  const ListeTaches({super.key, required this.service});
-
-  final ServiceTaches service;
+  const ListeTaches({super.key});
 
   @override
   State<ListeTaches> createState() => _ListeTachesState();
 }
 
 class _ListeTachesState extends State<ListeTaches> {
-  List<Tache> _taches = [];
-  bool _chargement = true;
-  String? _erreur;
-
-  int _prochainNumero = 1;
   FiltreTaches _filtre = FiltreTaches.toutes;
   TriTaches _tri = TriTaches.titre;
   String? _selectionId;
 
-  @override
-  void initState() {
-    super.initState();
-    _chargerTaches();
-  }
-
-  Future<void> _chargerTaches() async {
-    try {
-      final taches = await widget.service.lireTaches();
-
-      if (!mounted) return;
-
-      setState(() {
-        _taches = taches;
-        _chargement = false;
-        _erreur = null;
-      });
-    } on ErreurTaches catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _chargement = false;
-        _erreur = messagePour(e);
-      });
-    }
-  }
-
   Future<void> _ajouterTache() async {
-    final id = 'ajout-${_prochainNumero++}';
+    final id = context.read<TachesViewModel>().prochainIdLocal();
 
     final nouvelle = await Navigator.of(context).push<Tache>(
       MaterialPageRoute<Tache>(builder: (_) => FormulaireTache(id: id)),
@@ -65,13 +33,11 @@ class _ListeTachesState extends State<ListeTaches> {
 
     if (!mounted || nouvelle == null) return;
 
-    setState(() {
-      _taches.add(nouvelle);
-    });
+    context.read<TachesViewModel>().ajouterLocalement(nouvelle);
   }
 
   void _basculerTache(Tache tache) {
-    _remplacerTache(tache.copyWith(faite: !tache.faite));
+    context.read<TachesViewModel>().basculerLocalement(tache);
   }
 
   Future<void> _ouvrirTache(Tache tache, {required bool large}) async {
@@ -79,86 +45,100 @@ class _ListeTachesState extends State<ListeTaches> {
       setState(() {
         _selectionId = tache.id;
       });
+
       return;
     }
 
-    final modifiee = await Navigator.of(context).push<Tache>(
-      MaterialPageRoute<Tache>(
-        builder: (_) => DetailTache(tache: tache, aujourdhui: DateTime.now()),
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            DetailTache(tacheId: tache.id, aujourdhui: DateTime.now()),
       ),
     );
-    if (!mounted || modifiee == null) return;
-
-    _remplacerTache(modifiee);
   }
 
   void _supprimerTache(Tache tache) {
-    final index = _taches.indexWhere((element) => element.id == tache.id);
+    final vm = context.read<TachesViewModel>();
+
+    final index = vm.taches.indexWhere((element) => element.id == tache.id);
 
     if (index == -1) return;
 
-    final supprimee = _taches[index];
+    final supprimee = vm.taches[index];
 
-    setState(() {
-      _taches.removeAt(index);
+    vm.supprimerLocalement(tache.id);
 
-      if (_selectionId == supprimee.id) {
+    if (_selectionId == supprimee.id) {
+      setState(() {
         _selectionId = null;
-      }
-    });
+      });
+    }
 
     final messenger = ScaffoldMessenger.of(context);
 
     messenger.clearSnackBars();
+
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Tâche supprimée : ${supprimee.titre}'),
+        content: Text('Tache supprimée : ${supprimee.titre}'),
         duration: const Duration(seconds: 6),
         action: SnackBarAction(
           label: 'Annuler',
           onPressed: () {
             if (!mounted) return;
 
-            setState(() {
-              final position = index > _taches.length ? _taches.length : index;
-
-              _taches.insert(position, supprimee);
-            });
+            context.read<TachesViewModel>().restaurerLocalement(
+              supprimee,
+              index,
+            );
           },
         ),
       ),
     );
   }
 
-  void _remplacerTache(Tache modifiee) {
-    final index = _taches.indexWhere((element) => element.id == modifiee.id);
-
-    if (index == -1) return;
-
-    setState(() {
-      _taches[index] = modifiee;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (_chargement) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Mes taches')),
-        body: const Center(child: CircularProgressIndicator()),
-      );
+    final vm = context.watch<TachesViewModel>();
+
+    switch (vm.etat) {
+      case Chargement():
+        return Scaffold(
+          appBar: AppBar(title: const Text('Mes taches')),
+          body: const Center(child: CircularProgressIndicator()),
+        );
+
+      case Echec(:final message):
+        return Scaffold(
+          appBar: AppBar(title: const Text('Mes taches')),
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 48),
+                const SizedBox(height: 16),
+                Text(message),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () {
+                    context.read<TachesViewModel>().charger();
+                  },
+                  child: const Text('Réessayer'),
+                ),
+              ],
+            ),
+          ),
+        );
+
+      case Vide():
+      case Donnees():
+        break;
     }
 
-    if (_erreur != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Mes taches')),
-        body: Center(child: Text(_erreur!)),
-      );
-    }
+    final taches = vm.taches;
 
-    final statistiques = bilan(_taches);
-    final restantes = statistiques.total - statistiques.faites;
-    final filtrees = _taches.where((tache) {
+    final restantes = vm.nombreAFaire;
+    final filtrees = taches.where((tache) {
       return switch (_filtre) {
         FiltreTaches.toutes => true,
         FiltreTaches.aFaire => !tache.faite,
@@ -173,7 +153,7 @@ class _ListeTachesState extends State<ListeTaches> {
       FiltreTaches.faites => 'Aucune tâche faite',
     };
 
-    final tacheSelectionnee = _taches
+    final tacheSelectionnee = taches
         .where((tache) => tache.id == _selectionId)
         .firstOrNull;
 
@@ -181,6 +161,13 @@ class _ListeTachesState extends State<ListeTaches> {
       appBar: AppBar(
         title: const Text('Mes tâches'),
         actions: [
+          IconButton(
+            tooltip: 'Actualiser',
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              context.read<TachesViewModel>().charger();
+            },
+          ),
           PopupMenuButton<TriTaches>(
             tooltip: 'Trier',
             icon: const Icon(Icons.sort),
@@ -332,9 +319,8 @@ class _ListeTachesState extends State<ListeTaches> {
                     ? const Center(child: Text('Sélectionnez une tâche'))
                     : ContenuDetailTache(
                         key: const ValueKey('panneau-detail'),
-                        tache: tacheSelectionnee,
+                        tacheId: tacheSelectionnee.id,
                         aujourdhui: aujourdhui,
-                        onModifiee: _remplacerTache,
                       ),
               ),
             ],
