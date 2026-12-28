@@ -58,6 +58,19 @@ class ContenuDetailTache extends StatelessWidget {
     onActionTerminee?.call();
   }
 
+  Future<void> _basculer(BuildContext context) async {
+    final erreur = await context.read<TachesViewModel>().basculerTache(tacheId);
+
+    if (!context.mounted) return;
+
+    if (erreur == null) {
+      onActionTerminee?.call();
+    } else {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(erreur)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tache = context.select<TachesViewModel, Tache?>(
@@ -70,6 +83,10 @@ class ContenuDetailTache extends StatelessWidget {
 
     final enRetard = estEnRetard(tache, aujourdhui: aujourdhui);
     final couleurs = Theme.of(context).colorScheme;
+
+    final enCours = context.select<TachesViewModel, bool>(
+      (vm) => vm.estEnCours(tacheId),
+    );
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -96,18 +113,25 @@ class ContenuDetailTache extends StatelessWidget {
           Text(tache.note ?? 'Aucune note'),
           const SizedBox(height: 24),
           FilledButton.icon(
-            onPressed: () {
-              context.read<TachesViewModel>().basculerLocalement(tache);
-              onActionTerminee?.call();
-            },
-            icon: Icon(tache.faite ? Icons.undo : Icons.check),
+            onPressed: enCours ? null : () => _basculer(context),
+            icon: enCours
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(tache.faite ? Icons.undo : Icons.check),
             label: Text(
-              tache.faite ? 'Marquer à faire' : 'Marquer comme faite',
+              enCours
+                  ? 'Enregistrement...'
+                  : tache.faite
+                  ? 'Marquer à faire'
+                  : 'Marquer comme faite',
             ),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: () => _modifier(context, tache),
+            onPressed: enCours ? null : () => _modifier(context, tache),
             icon: const Icon(Icons.edit),
             label: const Text('Modifier'),
           ),

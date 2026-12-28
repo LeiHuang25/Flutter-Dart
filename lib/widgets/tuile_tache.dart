@@ -13,11 +13,12 @@ class TuileTache extends StatelessWidget {
 
   final Tache tache;
   final DateTime aujourdhui;
-  final VoidCallback onBasculer;
+  final VoidCallback? onBasculer;
   final VoidCallback? onOuvrir;
 
   @override
   Widget build(BuildContext context) {
+    final basculer = onBasculer;
     final enRetard = estEnRetard(tache, aujourdhui: aujourdhui);
     final couleurs = Theme.of(context).colorScheme;
     final couleurPriorite = switch (tache.priorite) {
@@ -30,7 +31,7 @@ class TuileTache extends StatelessWidget {
       leading: Checkbox(
         key: ValueKey('faite-${tache.id}'),
         value: tache.faite,
-        onChanged: (_) => onBasculer(),
+        onChanged: basculer == null ? null : (_) => basculer(),
       ),
       title: Text(
         tache.titre,

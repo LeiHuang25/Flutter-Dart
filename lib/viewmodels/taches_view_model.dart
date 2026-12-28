@@ -22,8 +22,18 @@ class TachesViewModel extends ChangeNotifier {
     _ => const [],
   };
 
+  final Set<String> _operationsEnCours = {};
+
+  bool estEnCours(String id) {
+    return _operationsEnCours.contains(id);
+  }
+
+  bool get operationEnCours {
+    return _operationsEnCours.isNotEmpty;
+  }
+
   Future<void> charger() async {
-    if (_enCours || _dispose) return;
+    if (_enCours || _dispose || operationEnCours) return;
 
     _enCours = true;
     _etat = const Chargement();
@@ -77,12 +87,39 @@ class TachesViewModel extends ChangeNotifier {
     _mettreAJour(nouvelles);
   }
 
-  void basculerLocalement(Tache tache) {
-    final actuelle = tacheParId(tache.id);
+  Future<String?> basculerTache(String id) async {
+    if (estEnCours(id) || _enCours) {
+      return 'Une opération est déjà en cours.';
+    }
 
-    if (actuelle == null) return;
+    final actuelle = tacheParId(id);
 
-    remplacerLocalement(actuelle.copyWith(faite: !actuelle.faite));
+    if (actuelle == null) {
+      return 'Tâche introuvable.';
+    }
+
+    _operationsEnCours.add(id);
+    notifyListeners();
+
+    try {
+      final modifiee = actuelle.copyWith(faite: !actuelle.faite);
+
+      final confirmee = await _depot.remplacerTache(modifiee);
+
+      if (!_dispose) {
+        remplacerLocalement(confirmee);
+      }
+
+      return null;
+    } on ErreurTaches catch (e) {
+      return messagePour(e);
+    } finally {
+      _operationsEnCours.remove(id);
+
+      if (!_dispose) {
+        notifyListeners();
+      }
+    }
   }
 
   void supprimerLocalement(String id) {

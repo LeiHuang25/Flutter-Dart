@@ -32,6 +32,20 @@ Widget applicationTest() {
       );
     }
 
+    if (requete.method == 'PUT') {
+      final document = Map<String, Object?>.from(
+        jsonDecode(requete.body) as Map,
+      );
+
+      expect(requete.url.pathSegments.last, document['id']);
+
+      return http.Response.bytes(
+        utf8.encode(jsonEncode(document)),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    }
+
     return http.Response.bytes(
       utf8.encode(tachesExempleJson),
       200,
@@ -70,7 +84,7 @@ void main() {
     expect(tester.widget<Checkbox>(caseTache).value, isFalse);
 
     await tester.tap(caseTache);
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('4 à faire'), findsOneWidget);
     expect(tester.widget<Checkbox>(caseTache).value, isTrue);

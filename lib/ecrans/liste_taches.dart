@@ -32,8 +32,14 @@ class _ListeTachesState extends State<ListeTaches> {
     );
   }
 
-  void _basculerTache(Tache tache) {
-    context.read<TachesViewModel>().basculerLocalement(tache);
+  Future<void> _basculerTache(Tache tache) async {
+    final erreur = await context.read<TachesViewModel>().basculerTache(
+      tache.id,
+    );
+
+    if (!mounted || erreur == null) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erreur)));
   }
 
   Future<void> _ouvrirTache(Tache tache, {required bool large}) async {
@@ -160,9 +166,11 @@ class _ListeTachesState extends State<ListeTaches> {
           IconButton(
             tooltip: 'Actualiser',
             icon: const Icon(Icons.refresh),
-            onPressed: () {
-              context.read<TachesViewModel>().charger();
-            },
+            onPressed: vm.operationEnCours
+                ? null
+                : () {
+                    context.read<TachesViewModel>().charger();
+                  },
           ),
           PopupMenuButton<TriTaches>(
             tooltip: 'Trier',
@@ -265,7 +273,9 @@ class _ListeTachesState extends State<ListeTaches> {
                                 ),
                               Dismissible(
                                 key: ValueKey('suppression-${tache.id}'),
-                                direction: DismissDirection.endToStart,
+                                direction: vm.estEnCours(tache.id)
+                                    ? DismissDirection.none
+                                    : DismissDirection.endToStart,
                                 background: Container(
                                   color: Theme.of(context)
                                       .colorScheme
@@ -287,7 +297,9 @@ class _ListeTachesState extends State<ListeTaches> {
                                   key: ValueKey(tache.id),
                                   tache: tache,
                                   aujourdhui: aujourdhui,
-                                  onBasculer: () => _basculerTache(tache),
+                                  onBasculer: vm.estEnCours(tache.id)
+                                      ? null
+                                      : () => _basculerTache(tache),
                                   onOuvrir: () =>
                                       _ouvrirTache(tache, large: large),
                                 ),
