@@ -71,6 +71,21 @@ class ContenuDetailTache extends StatelessWidget {
     }
   }
 
+  Future<void> _supprimer(BuildContext context) async {
+    final erreur = await context.read<TachesViewModel>().supprimerTache(
+      tacheId,
+    );
+
+    if (!context.mounted) return;
+
+    if (erreur == null) {
+      onActionTerminee?.call();
+    } else {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(erreur)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tache = context.select<TachesViewModel, Tache?>(
@@ -134,6 +149,13 @@ class ContenuDetailTache extends StatelessWidget {
             onPressed: enCours ? null : () => _modifier(context, tache),
             icon: const Icon(Icons.edit),
             label: const Text('Modifier'),
+          ),
+          const SizedBox(height: 12),
+
+          OutlinedButton.icon(
+            onPressed: enCours ? null : () => _supprimer(context),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('supprimer'),
           ),
         ],
       ),

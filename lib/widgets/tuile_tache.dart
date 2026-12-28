@@ -9,12 +9,14 @@ class TuileTache extends StatelessWidget {
     required this.aujourdhui,
     required this.onBasculer,
     this.onOuvrir,
+    this.onSupprimer,
   });
 
   final Tache tache;
   final DateTime aujourdhui;
   final VoidCallback? onBasculer;
   final VoidCallback? onOuvrir;
+  final VoidCallback? onSupprimer;
 
   @override
   Widget build(BuildContext context) {
@@ -49,13 +51,24 @@ class TuileTache extends StatelessWidget {
           color: enRetard ? couleurs.error : couleurs.onSurfaceVariant,
         ),
       ),
-      trailing: Tooltip(
-        message: 'Priorité : ${tache.priorite.libelle}',
-        child: Icon(
-          Icons.flag,
-          color: couleurPriorite,
-          semanticLabel: 'Priorité : ${tache.priorite.libelle}',
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Tooltip(
+            message: 'Priorité : ${tache.priorite.libelle}',
+            child: Icon(
+              Icons.flag,
+              color: couleurPriorite,
+              semanticLabel: 'Priorité : ${tache.priorite.libelle}',
+            ),
+          ),
+          IconButton(
+            key: ValueKey('suppression-${tache.id}'),
+            tooltip: 'Supprimer',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: onSupprimer,
+          ),
+        ],
       ),
       onTap: onOuvrir,
     );

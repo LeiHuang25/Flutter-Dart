@@ -59,43 +59,23 @@ class _ListeTachesState extends State<ListeTaches> {
     );
   }
 
-  void _supprimerTache(Tache tache) {
-    final vm = context.read<TachesViewModel>();
+  Future<void> _supprimerTache(Tache tache) async {
+    final erreur = await context.read<TachesViewModel>().supprimerTache(
+      tache.id,
+    );
 
-    final index = vm.taches.indexWhere((element) => element.id == tache.id);
+    if (!mounted) return;
 
-    if (index == -1) return;
-
-    final supprimee = vm.taches[index];
-
-    vm.supprimerLocalement(tache.id);
-
-    if (_selectionId == supprimee.id) {
-      setState(() {
-        _selectionId = null;
-      });
+    if (erreur == null) {
+      if (_selectionId == tache.id) {
+        setState(() {
+          _selectionId = null;
+        });
+      }
     }
 
-    final messenger = ScaffoldMessenger.of(context);
-
-    messenger.clearSnackBars();
-
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text('Tache supprimée : ${supprimee.titre}'),
-        duration: const Duration(seconds: 6),
-        action: SnackBarAction(
-          label: 'Annuler',
-          onPressed: () {
-            if (!mounted) return;
-
-            context.read<TachesViewModel>().restaurerLocalement(
-              supprimee,
-              index,
-            );
-          },
-        ),
-      ),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(erreur ?? 'Tâche supprimée : ${tache.titre}')),
     );
   }
 
@@ -271,38 +251,18 @@ class _ListeTachesState extends State<ListeTaches> {
                                         .titleMedium,
                                   ),
                                 ),
-                              Dismissible(
-                                key: ValueKey('suppression-${tache.id}'),
-                                direction: vm.estEnCours(tache.id)
-                                    ? DismissDirection.none
-                                    : DismissDirection.endToStart,
-                                background: Container(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .errorContainer,
-                                  alignment: Alignment.centerRight,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 24,
-                                  ),
-                                  child: Icon(
-                                    Icons.delete,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onErrorContainer,
-                                    semanticLabel: 'Supprimer',
-                                  ),
-                                ),
-                                onDismissed: (_) => _supprimerTache(tache),
-                                child: TuileTache(
-                                  key: ValueKey(tache.id),
-                                  tache: tache,
-                                  aujourdhui: aujourdhui,
-                                  onBasculer: vm.estEnCours(tache.id)
-                                      ? null
-                                      : () => _basculerTache(tache),
-                                  onOuvrir: () =>
-                                      _ouvrirTache(tache, large: large),
-                                ),
+                              TuileTache(
+                                key: ValueKey(tache.id),
+                                tache: tache,
+                                aujourdhui: aujourdhui,
+                                onBasculer: vm.estEnCours(tache.id)
+                                    ? null
+                                    : () => _basculerTache(tache),
+                                onOuvrir: () =>
+                                    _ouvrirTache(tache, large: large),
+                                onSupprimer: vm.estEnCours(tache.id)
+                                    ? null
+                                    : () => _supprimerTache(tache),
                               ),
                             ],
                           );

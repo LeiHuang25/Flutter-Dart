@@ -46,6 +46,10 @@ Widget applicationTest() {
       );
     }
 
+    if (requete.method == 'DELETE') {
+      return http.Response('', 204);
+    }
+
     return http.Response.bytes(
       utf8.encode(tachesExempleJson),
       200,
@@ -456,28 +460,23 @@ void main() {
     await tester.pumpAndSettle();
 
     // t3 est la deuxième tâche affichée dans ce filtre.
-    await tester.drag(
-      find.byKey(const ValueKey('suppression-t3')),
-      const Offset(-600, 0),
-    );
+    await tester.tap(find.byKey(const ValueKey('suppression-t3')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('t3')), findsNothing);
     expect(find.byKey(const ValueKey('t2')), findsOneWidget);
     expect(find.text('4 à faire'), findsOneWidget);
 
-    await tester.tap(find.text('Annuler'));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('t3')), findsOneWidget);
-    expect(find.text('5 à faire'), findsOneWidget);
+    expect(find.text('Annuler'), findsNothing);
+    expect(find.byKey(const ValueKey('t3')), findsNothing);
+    expect(find.text('4 à faire'), findsOneWidget);
 
     final ids = tester
         .widgetList<TuileTache>(find.byType(TuileTache))
         .map((tuile) => tuile.tache.id)
         .toList();
 
-    expect(ids, orderedEquals(['t4', 't3', 't2', 't6', 't5']));
+    expect(ids, orderedEquals(['t4', 't2', 't6', 't5']));
   });
 
   testWidgets('G3 trie par priorité et affiche les groupes d’échéance', (

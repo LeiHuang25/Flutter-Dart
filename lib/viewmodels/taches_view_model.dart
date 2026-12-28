@@ -122,20 +122,38 @@ class TachesViewModel extends ChangeNotifier {
     }
   }
 
-  void supprimerLocalement(String id) {
-    _mettreAJour([
-      for (final tache in taches)
-        if (tache.id != id) tache,
-    ]);
-  }
+  Future<String?> supprimerTache(String id) async {
+    if (estEnCours(id) || _enCours) {
+      return 'Une opération est déjà en cours.';
+    }
 
-  void restaurerLocalement(Tache tache, int index) {
-    final nouvelles = [...taches];
+    if (tacheParId(id) == null) {
+      return 'Tâche introuvable.';
+    }
 
-    final position = index > nouvelles.length ? nouvelles.length : index;
+    _operationsEnCours.add(id);
+    notifyListeners();
 
-    nouvelles.insert(position, tache);
-    _mettreAJour(nouvelles);
+    try {
+      await _depot.supprimerTache(id);
+
+      if (!_dispose) {
+        _mettreAJour([
+          for (final tache in taches)
+            if (tache.id != id) tache,
+        ]);
+      }
+
+      return null;
+    } on ErreurTaches catch (e) {
+      return messagePour(e);
+    } finally {
+      _operationsEnCours.remove(id);
+
+      if (!_dispose) {
+        notifyListeners();
+      }
+    }
   }
 
   Tache? tacheParId(String id) {
