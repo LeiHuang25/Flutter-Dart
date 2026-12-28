@@ -15,8 +15,6 @@ class TachesViewModel extends ChangeNotifier {
   bool _dispose = false;
   bool _enCours = false;
 
-  int _prochainNumero = 1;
-
   EtatTaches get etat => _etat;
 
   List<Tache> get taches => switch (_etat) {
@@ -54,14 +52,18 @@ class TachesViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Opérations locales temporaires jusqu'à la partie C.
+  Future<String?> creerTache(Tache tache) async {
+    try {
+      final creee = await _depot.creerTache(tache);
 
-  String prochainIdLocal() {
-    return 'ajout-${_prochainNumero++}';
-  }
+      if (!_dispose) {
+        _mettreAJour([...taches, creee]);
+      }
 
-  void ajouterLocalement(Tache tache) {
-    _mettreAJour([...taches, tache]);
+      return null;
+    } on ErreurTaches catch (e) {
+      return messagePour(e);
+    }
   }
 
   void remplacerLocalement(Tache tache) {

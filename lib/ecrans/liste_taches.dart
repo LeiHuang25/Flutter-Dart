@@ -25,15 +25,11 @@ class _ListeTachesState extends State<ListeTaches> {
   String? _selectionId;
 
   Future<void> _ajouterTache() async {
-    final id = context.read<TachesViewModel>().prochainIdLocal();
-
-    final nouvelle = await Navigator.of(context).push<Tache>(
-      MaterialPageRoute<Tache>(builder: (_) => FormulaireTache(id: id)),
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const FormulaireTache(id: 'nouvelle'),
+      ),
     );
-
-    if (!mounted || nouvelle == null) return;
-
-    context.read<TachesViewModel>().ajouterLocalement(nouvelle);
   }
 
   void _basculerTache(Tache tache) {

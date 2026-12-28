@@ -16,6 +16,22 @@ import 'package:mes_taches/donnees/depot_taches.dart';
 
 Widget applicationTest() {
   final client = MockClient((requete) async {
+    if (requete.method == 'POST') {
+      final document = Map<String, Object?>.from(
+        jsonDecode(requete.body) as Map,
+      );
+
+      expect(document.containsKey('id'), isFalse);
+
+      document['id'] = 't7';
+
+      return http.Response.bytes(
+        utf8.encode(jsonEncode(document)),
+        201,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    }
+
     return http.Response.bytes(
       utf8.encode(tachesExempleJson),
       200,

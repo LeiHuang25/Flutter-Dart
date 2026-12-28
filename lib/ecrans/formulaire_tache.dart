@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../modele/taches.dart';
 
+import 'package:provider/provider.dart';
+
+import '../viewmodels/taches_view_model.dart';
+
 class FormulaireTache extends StatefulWidget {
   const FormulaireTache({super.key, required this.id, this.initiale});
 
@@ -21,6 +25,7 @@ class _FormulaireTacheState extends State<FormulaireTache> {
   DateTime? _date;
 
   bool _echeanceModifiee = false;
+  bool _enregistrementEnCours = false;
 
   @override
   void initState() {
@@ -80,29 +85,54 @@ class _FormulaireTacheState extends State<FormulaireTache> {
     });
   }
 
-  void _enregistrer() {
+  Future<void> _enregistrer() async {
+    if (_enregistrementEnCours) return;
+
     if (!_formKey.currentState!.validate()) return;
 
     final note = _noteController.text.trim();
     final titre = _titreController.text.trim();
     final initiale = widget.initiale;
 
-    final resultat = initiale == null
-        ? Tache(
-            id: widget.id,
-            titre: titre,
-            priorite: _priorite,
-            echeance: _echeanceActuelle,
-            note: note.isEmpty ? null : note,
-          )
-        : initiale.copyWith(
-            titre: titre,
-            priorite: _priorite,
-            echeance: _echeanceActuelle,
-            note: note.isEmpty ? null : note,
-            supprimerNote: note.isEmpty,
-          );
-    Navigator.of(context).pop<Tache>(resultat);
+    if (initiale != null) {
+      final modifiee = initiale.copyWith(
+        titre: titre,
+        priorite: _priorite,
+        echeance: _echeanceActuelle,
+        note: note.isEmpty ? null : note,
+        supprimerNote: note.isEmpty,
+      );
+
+      Navigator.of(context).pop<Tache>(modifiee);
+      return;
+    }
+
+    final nouvelle = Tache(
+      id: widget.id,
+      titre: titre,
+      priorite: _priorite,
+      echeance: _echeanceActuelle,
+      note: note.isEmpty ? null : note,
+    );
+
+    setState(() {
+      _enregistrementEnCours = true;
+    });
+
+    final erreur = await context.read<TachesViewModel>().creerTache(nouvelle);
+
+    if (!mounted) return;
+
+    setState(() {
+      _enregistrementEnCours = false;
+    });
+
+    if (erreur == null) {
+      Navigator.of(context).pop();
+    } else {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(erreur)));
+    }
   }
 
   @override
@@ -263,9 +293,17 @@ class _FormulaireTacheState extends State<FormulaireTache> {
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
-                onPressed: _enregistrer,
-                icon: const Icon(Icons.save),
-                label: const Text('Enregistrer'),
+                onPressed: _enregistrementEnCours ? null : _enregistrer,
+                icon: _enregistrementEnCours
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save),
+                label: Text(
+                  _enregistrementEnCours ? 'Enregistrement...' : 'Enregistrer',
+                ),
               ),
             ],
           ),
