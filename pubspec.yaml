@@ -1,5 +1,5 @@
 name: mes_taches
-description: "HAI912I · TP 1 — projet de démarrage : Mes tâches, un gestionnaire de tâches personnel"
+description: "HAI912I - TP 2 - Gestionnaire de tâches connecté à un service REST"
 publish_to: 'none'
 
 version: 1.0.0+1

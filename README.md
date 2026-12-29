@@ -24,6 +24,9 @@ Lei Huang — 22025417 — GL.
 - Gestion des erreurs de transport, des refus HTTP,
   des pannes du serveur et des réponses invalides.
 - Tests automatisés sans réseau.
+- Nouvelle tentative automatique des lectures avec un délai exponentiel.
+- Mise à jour optimiste de la coche avec retour arrière en cas d'échec.
+- Modification complète d'une tâche par PUT depuis le formulaire pré-rempli.
 
 ## Architecture
 
@@ -146,6 +149,9 @@ Les tests couvrent :
 - Les opérations confirmées par le service.
 - Le bouton Réessayer.
 - Les interactions des widgets.
+- Les nouvelles tentatives automatiques.
+- La mise à jour optimiste et le retour arrière.
+- La modification complète d'une tâche.
 
 ## Limites
 
@@ -153,8 +159,6 @@ Les tests couvrent :
   Le redémarrage du serveur réinitialise les tâches.
 - Les échéances hebdomadaires ne sont pas prises en charge
   par le service REST.
-- La modification des champs d'une tâche reste locale.
-  Seul le changement d'état est transmis par PUT.
 - Android n'a pas été validé dans le cadre du TP 2.
 
 ## Liens

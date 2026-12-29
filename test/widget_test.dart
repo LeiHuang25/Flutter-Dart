@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:mes_taches/donnees/depot_taches.dart';
-import 'package:mes_taches/donnees/exemples.dart';
+
+import 'support/exemples.dart';
+
 import 'package:mes_taches/main.dart';
 import 'package:mes_taches/modele/taches.dart';
 import 'package:mes_taches/widgets/tuile_tache.dart';
@@ -424,10 +426,6 @@ void main() {
 
     expect(find.byKey(const ValueKey('t3')), findsNothing);
     expect(find.byKey(const ValueKey('t2')), findsOneWidget);
-    expect(find.text('4 à faire'), findsOneWidget);
-
-    expect(find.text('Annuler'), findsNothing);
-    expect(find.byKey(const ValueKey('t3')), findsNothing);
     expect(find.text('4 à faire'), findsOneWidget);
 
     final ids = tester

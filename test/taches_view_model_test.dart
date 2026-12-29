@@ -68,7 +68,7 @@ void main() {
 
       depot.erreurLecture = const PanneService(500, 'Panne simulée');
 
-      final vm = TachesViewModel(depot);
+      final vm = TachesViewModel(depot, attendre: (_) async {});
       addTearDown(vm.dispose);
 
       final etats = <EtatTaches>[];

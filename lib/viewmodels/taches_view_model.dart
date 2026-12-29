@@ -96,6 +96,15 @@ class TachesViewModel extends ChangeNotifier {
   }
 
   Future<String?> creerTache(Tache tache) async {
+    final id = tache.id;
+
+    if (estEnCours(id) || _enCours) {
+      return 'Une opération est déjà en cours.';
+    }
+
+    _operationsEnCours.add(id);
+    notifyListeners();
+
     try {
       final creee = await _depot.creerTache(tache);
 
@@ -106,6 +115,12 @@ class TachesViewModel extends ChangeNotifier {
       return null;
     } on ErreurTaches catch (e) {
       return messagePour(e);
+    } finally {
+      _operationsEnCours.remove(id);
+
+      if (!_dispose) {
+        notifyListeners();
+      }
     }
   }
 
