@@ -132,11 +132,13 @@ class TachesViewModel extends ChangeNotifier {
     }
 
     _operationsEnCours.add(id);
-    notifyListeners();
+
+    // Mise à jour optimiste.
+    final modifiee = actuelle.copyWith(faite: !actuelle.faite);
+
+    remplacerLocalement(modifiee);
 
     try {
-      final modifiee = actuelle.copyWith(faite: !actuelle.faite);
-
       final confirmee = await _depot.remplacerTache(modifiee);
 
       if (!_dispose) {
@@ -145,6 +147,11 @@ class TachesViewModel extends ChangeNotifier {
 
       return null;
     } on ErreurTaches catch (e) {
+      // Retour à l'état initial en cas d'échec.
+      if (!_dispose) {
+        remplacerLocalement(actuelle);
+      }
+
       return messagePour(e);
     } finally {
       _operationsEnCours.remove(id);

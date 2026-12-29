@@ -93,7 +93,7 @@ void main() {
       ]);
     });
 
-    test('Une coche attend la confirmation du dépôt', () async {
+    test('Une coche optimiste modifie immédiatement la tâche', () async {
       final initiale = exemple();
 
       final depot = FauxDepotTaches(initiales: [initiale]);
@@ -112,14 +112,13 @@ void main() {
 
       final operation = vm.basculerTache('t1');
 
-      // Avant confirmation : état initial conservé.
-      expect(vm.tacheParId('t1')!.faite, isFalse);
+      // La tâche change avant la confirmation du dépôt.
+      expect(vm.tacheParId('t1')!.faite, isTrue);
+      expect(vm.nombreAFaire, 0);
       expect(vm.estEnCours('t1'), isTrue);
-      expect(vm.nombreAFaire, 1);
 
-      // Une seconde opération sur la même tâche est refusée.
+      // Une deuxième modification reste interdite.
       expect(await vm.basculerTache('t1'), isNotNull);
-
       expect(depot.nombreRemplacements, 1);
 
       final confirmee = initiale.copyWith(faite: true);
@@ -127,28 +126,36 @@ void main() {
       attente.complete(confirmee);
 
       expect(await operation, isNull);
-
-      // Après confirmation : tâche remplacée.
       expect(vm.tacheParId('t1'), same(confirmee));
-      expect(vm.tacheParId('t1')!.faite, isTrue);
       expect(vm.nombreAFaire, 0);
       expect(vm.estEnCours('t1'), isFalse);
     });
 
-    test('Une coche refusée conserve la tâche initiale', () async {
+    test('Une coche optimiste est annulée en cas d\'échec', () async {
       final initiale = exemple();
 
       final depot = FauxDepotTaches(initiales: [initiale]);
 
-      depot.erreurRemplacement = const RefusService(404, 'Tâche introuvable');
+      final attente = Completer<Tache>();
+
+      depot.remplacementSimule = (_) => attente.future;
 
       final vm = TachesViewModel(depot);
       addTearDown(vm.dispose);
 
       await vm.charger();
 
-      final erreur = await vm.basculerTache('t1');
+      final operation = vm.basculerTache('t1');
 
+      // La modification optimiste est visible.
+      expect(vm.tacheParId('t1')!.faite, isTrue);
+      expect(vm.nombreAFaire, 0);
+
+      attente.completeError(const RefusService(404, 'Tâche introuvable'));
+
+      final erreur = await operation;
+
+      // L'état initial est restauré après le refus.
       expect(erreur, contains('404'));
       expect(vm.tacheParId('t1'), same(initiale));
       expect(vm.tacheParId('t1')!.faite, isFalse);
