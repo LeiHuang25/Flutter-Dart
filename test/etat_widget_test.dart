@@ -29,7 +29,7 @@ void main() {
 
     expect(find.text('Réviser le cours'), findsNothing);
 
-    expect(depot.nombreLectures, 1);
+    expect(depot.nombreLectures, 4);
 
     // Le service simulé redevient disponible.
     depot.erreurLecture = null;
@@ -42,6 +42,6 @@ void main() {
 
     expect(find.text('Réviser le cours'), findsOneWidget);
 
-    expect(depot.nombreLectures, 2);
+    expect(depot.nombreLectures, 5);
   });
 }

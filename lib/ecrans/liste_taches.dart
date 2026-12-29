@@ -84,10 +84,26 @@ class _ListeTachesState extends State<ListeTaches> {
     final vm = context.watch<TachesViewModel>();
 
     switch (vm.etat) {
-      case Chargement():
+      case Chargement(:final tentative):
         return Scaffold(
           appBar: AppBar(title: const Text('Mes taches')),
-          body: const Center(child: CircularProgressIndicator()),
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+
+                if (tentative > 0) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'Nouvelle tentative '
+                    '$tentative/'
+                    '${TachesViewModel.nombreMaxTentatives}...',
+                  ),
+                ],
+              ],
+            ),
+          ),
         );
 
       case Echec(:final message):

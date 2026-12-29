@@ -6,9 +6,13 @@ import '../modele/taches.dart';
 import 'etat_taches.dart';
 
 class TachesViewModel extends ChangeNotifier {
-  TachesViewModel(this._depot);
+  TachesViewModel(this._depot, {Future<void> Function(Duration)? attendre})
+    : _attendre = attendre ?? ((duree) => Future<void>.delayed(duree));
 
   final DepotTaches _depot;
+  final Future<void> Function(Duration) _attendre;
+
+  static const nombreMaxTentatives = 3;
 
   EtatTaches _etat = const Chargement();
 
@@ -39,21 +43,50 @@ class TachesViewModel extends ChangeNotifier {
     _etat = const Chargement();
     notifyListeners();
 
+    var tentatives = 0;
+
     try {
-      final resultat = await _depot.lireTaches();
+      while (true) {
+        try {
+          final resultat = await _depot.lireTaches();
 
-      if (_dispose) return;
+          if (_dispose) return;
 
-      _etat = resultat.isEmpty ? const Vide() : Donnees(resultat);
-    } on ErreurTaches catch (e) {
-      if (_dispose) return;
+          _etat = resultat.isEmpty ? const Vide() : Donnees(resultat);
 
-      _etat = Echec(messagePour(e));
+          break;
+        } on ErreurTaches catch (e) {
+          if (_dispose) return;
+
+          final peutReessayer = e is ErreurTransport || e is PanneService;
+
+          if (peutReessayer && tentatives < nombreMaxTentatives) {
+            final delai = Duration(milliseconds: 500 * (1 << tentatives));
+
+            tentatives++;
+
+            _etat = Chargement(tentative: tentatives);
+
+            notifyListeners();
+
+            await _attendre(delai);
+
+            if (_dispose) return;
+
+            continue;
+          }
+
+          _etat = Echec(messagePour(e));
+          break;
+        }
+      }
     } finally {
       _enCours = false;
     }
 
-    notifyListeners();
+    if (!_dispose) {
+      notifyListeners();
+    }
   }
 
   void _mettreAJour(List<Tache> nouvelles) {

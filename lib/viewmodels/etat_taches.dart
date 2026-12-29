@@ -5,7 +5,9 @@ sealed class EtatTaches {
 }
 
 final class Chargement extends EtatTaches {
-  const Chargement();
+  const Chargement({this.tentative = 0});
+
+  final int tentative;
 }
 
 final class Vide extends EtatTaches {

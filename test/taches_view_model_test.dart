@@ -21,7 +21,7 @@ void main() {
 
       depot.lectureSimulee = () => attente.future;
 
-      final vm = TachesViewModel(depot);
+      final vm = TachesViewModel(depot, attendre: (_) async {});
       addTearDown(vm.dispose);
 
       final etats = <EtatTaches>[];
@@ -84,7 +84,13 @@ void main() {
         isA<Echec>().having((etat) => etat.message, 'message', contains('500')),
       );
 
-      expect(etats, [isA<Chargement>(), isA<Echec>()]);
+      expect(etats, [
+        isA<Chargement>(),
+        isA<Chargement>(),
+        isA<Chargement>(),
+        isA<Chargement>(),
+        isA<Echec>(),
+      ]);
     });
 
     test('Une coche attend la confirmation du dépôt', () async {
