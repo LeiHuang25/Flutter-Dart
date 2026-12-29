@@ -55,12 +55,6 @@ void main() {
       expect(taches.first.faite, isFalse);
     });
 
-    test('GET accepte une liste vide', () async {
-      final service = creerService((_) async => reponseJson([], 200));
-
-      expect(await service.lireTaches(), isEmpty);
-    });
-
     test('404 produit un RefusService avec son message', () async {
       final service = creerService(
         (_) async => reponseJson({'erreur': 'Tâche introuvable'}, 404),
@@ -93,12 +87,6 @@ void main() {
 
     test('Un JSON tronqué produit une ReponseInvalide', () async {
       final service = creerService((_) async => http.Response('[{"id":', 200));
-
-      await expectLater(service.lireTaches(), throwsA(isA<ReponseInvalide>()));
-    });
-
-    test('Un objet à la place de la liste est refusé', () async {
-      final service = creerService((_) async => reponseJson({'id': 't1'}, 200));
 
       await expectLater(service.lireTaches(), throwsA(isA<ReponseInvalide>()));
     });

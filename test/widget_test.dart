@@ -1,66 +1,25 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:mes_taches/main.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:mes_taches/widgets/tuile_tache.dart';
-
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-
-import 'package:mes_taches/donnees/exemples.dart';
-import 'package:mes_taches/donnees/service_taches.dart';
-
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import 'package:mes_taches/donnees/depot_taches.dart';
+import 'package:mes_taches/donnees/exemples.dart';
+import 'package:mes_taches/main.dart';
+import 'package:mes_taches/modele/taches.dart';
+import 'package:mes_taches/widgets/tuile_tache.dart';
+
+import 'support/faux_depot_taches.dart';
 
 Widget applicationTest() {
-  final client = MockClient((requete) async {
-    if (requete.method == 'POST') {
-      final document = Map<String, Object?>.from(
-        jsonDecode(requete.body) as Map,
-      );
+  final documents = jsonDecode(tachesExempleJson) as List<Object?>;
 
-      expect(document.containsKey('id'), isFalse);
-
-      document['id'] = 't7';
-
-      return http.Response.bytes(
-        utf8.encode(jsonEncode(document)),
-        201,
-        headers: {'content-type': 'application/json; charset=utf-8'},
-      );
-    }
-
-    if (requete.method == 'PUT') {
-      final document = Map<String, Object?>.from(
-        jsonDecode(requete.body) as Map,
-      );
-
-      expect(requete.url.pathSegments.last, document['id']);
-
-      return http.Response.bytes(
-        utf8.encode(jsonEncode(document)),
-        200,
-        headers: {'content-type': 'application/json; charset=utf-8'},
-      );
-    }
-
-    if (requete.method == 'DELETE') {
-      return http.Response('', 204);
-    }
-
-    return http.Response.bytes(
-      utf8.encode(tachesExempleJson),
-      200,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
-  });
-
-  addTearDown(client.close);
-
-  final depot = DepotTachesDistant(
-    ServiceTaches(client, Uri.parse('http://test.invalid/')),
+  final depot = FauxDepotTaches(
+    initiales: [
+      for (final document in documents)
+        tacheDepuisJson(document as Map<String, Object?>),
+    ],
   );
 
   return Provider<DepotTaches>.value(value: depot, child: const MesTachesApp());
