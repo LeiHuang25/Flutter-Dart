@@ -109,7 +109,7 @@ class TachesViewModel extends ChangeNotifier {
     }
   }
 
-  void remplacerLocalement(Tache tache) {
+  void _remplacerLocalement(Tache tache) {
     final nouvelles = [...taches];
 
     final index = nouvelles.indexWhere((element) => element.id == tache.id);
@@ -136,22 +136,59 @@ class TachesViewModel extends ChangeNotifier {
     // Mise à jour optimiste.
     final modifiee = actuelle.copyWith(faite: !actuelle.faite);
 
-    remplacerLocalement(modifiee);
+    _remplacerLocalement(modifiee);
 
     try {
       final confirmee = await _depot.remplacerTache(modifiee);
 
       if (!_dispose) {
-        remplacerLocalement(confirmee);
+        _remplacerLocalement(confirmee);
       }
 
       return null;
     } on ErreurTaches catch (e) {
       // Retour à l'état initial en cas d'échec.
       if (!_dispose) {
-        remplacerLocalement(actuelle);
+        _remplacerLocalement(actuelle);
       }
 
+      return messagePour(e);
+    } finally {
+      _operationsEnCours.remove(id);
+
+      if (!_dispose) {
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<String?> modifierTache(Tache tache) async {
+    final id = tache.id;
+
+    if (estEnCours(id) || _enCours) {
+      return 'Une opération est déjà en cours.';
+    }
+
+    final actuelle = tacheParId(id);
+
+    if (actuelle == null) {
+      return 'Tache introuvable.';
+    }
+
+    _operationsEnCours.add(id);
+    notifyListeners();
+
+    try {
+      final modifiee = tache.copyWith(faite: actuelle.faite);
+
+      final confirmee = await _depot.remplacerTache(modifiee);
+
+      if (!_dispose) {
+        _remplacerLocalement(confirmee);
+      }
+
+      return null;
+    } on ErreurTaches catch (e) {
       return messagePour(e);
     } finally {
       _operationsEnCours.remove(id);

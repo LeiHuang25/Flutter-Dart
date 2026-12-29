@@ -45,15 +45,13 @@ class ContenuDetailTache extends StatelessWidget {
   final VoidCallback? onActionTerminee;
 
   Future<void> _modifier(BuildContext context, Tache tache) async {
-    final modifiee = await Navigator.of(context).push<Tache>(
-      MaterialPageRoute<Tache>(
+    final modifiee = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (_) => FormulaireTache(id: tache.id, initiale: tache),
       ),
     );
 
-    if (!context.mounted || modifiee == null) return;
-
-    context.read<TachesViewModel>().remplacerLocalement(modifiee);
+    if (!context.mounted || modifiee != true) return;
 
     onActionTerminee?.call();
   }

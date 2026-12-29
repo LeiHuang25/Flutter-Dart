@@ -94,32 +94,24 @@ class _FormulaireTacheState extends State<FormulaireTache> {
     final titre = _titreController.text.trim();
     final initiale = widget.initiale;
 
-    if (initiale != null) {
-      final modifiee = initiale.copyWith(
-        titre: titre,
-        priorite: _priorite,
-        echeance: _echeanceActuelle,
-        note: note.isEmpty ? null : note,
-        supprimerNote: note.isEmpty,
-      );
-
-      Navigator.of(context).pop<Tache>(modifiee);
-      return;
-    }
-
-    final nouvelle = Tache(
-      id: widget.id,
+    final tache = Tache(
+      id: initiale?.id ?? widget.id,
       titre: titre,
       priorite: _priorite,
       echeance: _echeanceActuelle,
       note: note.isEmpty ? null : note,
+      faite: initiale?.faite ?? false,
     );
 
     setState(() {
       _enregistrementEnCours = true;
     });
 
-    final erreur = await context.read<TachesViewModel>().creerTache(nouvelle);
+    final vm = context.read<TachesViewModel>();
+
+    final erreur = initiale == null
+        ? await vm.creerTache(tache)
+        : await vm.modifierTache(tache);
 
     if (!mounted) return;
 
@@ -128,7 +120,11 @@ class _FormulaireTacheState extends State<FormulaireTache> {
     });
 
     if (erreur == null) {
-      Navigator.of(context).pop();
+      if (initiale == null) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).pop<bool>(true);
+      }
     } else {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(erreur)));

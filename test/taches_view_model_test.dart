@@ -163,6 +163,66 @@ void main() {
       expect(vm.estEnCours('t1'), isFalse);
     });
 
+    test('Une modification attend la confirmation du serveur', () async {
+      final initiale = exemple().copyWith(faite: true);
+      final depot = FauxDepotTaches(initiales: [initiale]);
+      final attente = Completer<Tache>();
+
+      depot.remplacementSimule = (tache) {
+        expect(tache.id, initiale.id);
+        expect(tache.faite, isTrue);
+        expect(tache.titre, 'Titre modifié');
+
+        return attente.future;
+      };
+
+      final vm = TachesViewModel(depot);
+      addTearDown(vm.dispose);
+
+      await vm.charger();
+
+      final modifiee = initiale.copyWith(
+        titre: 'Titre modifié',
+        priorite: Priorite.normale,
+        note: 'Nouvelle note',
+      );
+
+      final operation = vm.modifierTache(modifiee);
+
+      expect(vm.tacheParId('t1'), same(initiale));
+      expect(vm.estEnCours('t1'), isTrue);
+
+      attente.complete(modifiee);
+
+      expect(await operation, isNull);
+      expect(vm.tacheParId('t1'), same(modifiee));
+      expect(vm.nombreAFaire, 0);
+      expect(vm.estEnCours('t1'), isFalse);
+    });
+
+    test('Une modification refusée conserve la tâche initiale', () async {
+      final initiale = exemple();
+      final depot = FauxDepotTaches(initiales: [initiale]);
+
+      depot.erreurRemplacement = const RefusService(
+        400,
+        'Modification refusée',
+      );
+
+      final vm = TachesViewModel(depot);
+      addTearDown(vm.dispose);
+
+      await vm.charger();
+
+      final erreur = await vm.modifierTache(
+        initiale.copyWith(titre: 'Nouveau titre'),
+      );
+
+      expect(erreur, contains('400'));
+      expect(vm.tacheParId('t1'), same(initiale));
+      expect(vm.estEnCours('t1'), isFalse);
+    });
+
     test('Une création ajoute la tâche confirmée', () async {
       final depot = FauxDepotTaches(initiales: [exemple()]);
 
