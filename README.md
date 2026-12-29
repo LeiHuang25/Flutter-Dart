@@ -56,10 +56,11 @@ des modifications aux widgets.
 ## Environnement
 
 - Système : Windows 11
-- IDE : Visual Studio Code
+- IDE : Visual Studio Code 1.151.1 (x64)
 - Extensions : Flutter et Dart
-- Flutter : [version à compléter]
-- Dart : [version à compléter]
+- Flutter : 3.50.4 stable
+- Dart : 3.14.4
+- DevTools : 2.61.0
 - Plateforme testée : Chrome (Web)
 
 ## Installation
